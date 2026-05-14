@@ -16,7 +16,7 @@ const { authors, sharedInstitution } = Astro.props;
         class="m-0 flex max-w-full min-w-0 flex-nowrap justify-center overflow-x-auto px-1 text-center text-base leading-snug [scrollbar-width:thin] md:text-lg"
       >
         {authors.map((author, index) => (
-          <span class="inline">
+          <span class="inline whitespace-nowrap">
             {index > 0 ? ", " : ""}
             {author.url ? <a href={author.url}>{author.name}</a> : author.name}
             {author.notes && (
