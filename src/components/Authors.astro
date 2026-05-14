@@ -1,0 +1,55 @@
+---
+import type { Author } from "../types/types";
+
+interface Props {
+  authors: Author[];
+  sharedInstitution?: string;
+}
+
+const { authors, sharedInstitution } = Astro.props;
+---
+
+{
+  sharedInstitution ? (
+    <div class="flex max-w-full flex-col items-center gap-2 text-center">
+      <p
+        class="m-0 flex max-w-full min-w-0 flex-nowrap justify-center overflow-x-auto px-1 text-center text-base leading-snug [scrollbar-width:thin] md:text-lg"
+      >
+        {authors.map((author, index) => (
+          <span class="inline">
+            {index > 0 ? ", " : ""}
+            {author.url ? <a href={author.url}>{author.name}</a> : author.name}
+            {author.notes && (
+              <sup class="text-base">
+                {author.notes.map(
+                  (note, noteIndex, arr) =>
+                    note + (noteIndex < arr.length - 1 ? "," : ""),
+                )}
+              </sup>
+            )}
+          </span>
+        ))}
+      </p>
+      <div>{sharedInstitution}</div>
+    </div>
+  ) : (
+    <div class="links flex flex-row flex-wrap justify-center gap-x-8 gap-y-4">
+      {authors.map((author) => (
+        <div class="flex flex-col items-center text-center">
+          <div class="flex flex-row text-xl">
+            {author.url ? <a href={author.url}>{author.name}</a> : author.name}
+            {author.notes && (
+              <sup class="text-xl">
+                {author.notes.map(
+                  (note, index, array) =>
+                    note + (index < array.length - 1 ? "," : ""),
+                )}
+              </sup>
+            )}
+          </div>
+          {author.institution && <div>{author.institution}</div>}
+        </div>
+      ))}
+    </div>
+  )
+}

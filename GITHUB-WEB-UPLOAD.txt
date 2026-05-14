@@ -1,0 +1,10 @@
+GitHub web upload bundle (no node_modules, dist, .astro, .git)
+
+Target repository: https://github.com/nishitanand/relighting-diffusion-website
+
+Upload everything inside this folder to the repo root (⌘⇧. in Finder to show hidden files so .github and .gitignore appear).
+
+Then: Settings → Pages → Build and deployment → Source: GitHub Actions.
+
+Regenerate this folder from the dev project:
+  cd learning-illumination-control-web && npm run prepare-github-upload

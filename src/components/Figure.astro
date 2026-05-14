@@ -1,0 +1,16 @@
+---
+interface Props {
+  figureWrapperClass?: string;
+}
+
+const { figureWrapperClass = "" } = Astro.props;
+---
+
+<figure>
+  <div class:list={["flex w-full justify-center **:my-0", figureWrapperClass]}>
+    <slot name="figure" />
+  </div>
+  <figcaption class="text-center">
+    <slot name="caption" />
+  </figcaption>
+</figure>

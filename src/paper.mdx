@@ -1,0 +1,175 @@
+---
+title: Learning Illumination Control in Diffusion Models
+sharedInstitution: University of Maryland, College Park
+authors:
+  - name: Nishit Anand
+  - name: Manan Suri
+  - name: Christopher Metzler
+    notes: ["*"]
+  - name: Dinesh Manocha
+    notes: ["*"]
+  - name: Ramani Duraiswami
+    notes: ["*"]
+conference: Accepted at ReALM-GEN, ICLR 2026
+notes:
+  - symbol: "*"
+    text: Equal advising
+links:
+  - name: arXiv
+    url: https://arxiv.org/abs/2604.24877
+    icon: academicons:arxiv
+  - name: Code
+    url: https://github.com/nishitanand/image-relighting-diffusion
+    icon: ri:github-line
+  - name: Dataset
+    url: https://huggingface.co/datasets/nishitanand/image-relighting-diffusion-data
+    icon: ri:database-2-line
+  - name: Weights
+    url: https://huggingface.co/nishitanand/sd-image-relighting-model
+    icon: ri:cpu-line
+
+theme: device
+favicon: favicon.svg
+description: Fully open pipeline for text-guided portrait relighting—CLIP filtering, synthetic degradations, VLM instructions, and InstructPix2Pix fine-tuning on Stable Diffusion 1.5.
+thumbnail: og-image.png
+---
+
+import HighlightedSection from "./components/HighlightedSection.astro";
+import Figure from "./components/Figure.astro";
+import Picture from "./components/Picture.astro";
+import Wide from "./components/Wide.astro";
+
+import pipelinePurple from "./assets/pipeline_purple.png";
+import qualMain from "./assets/qual_main.png";
+import qualCeleb from "./assets/qual_celeb.png";
+
+<HighlightedSection>
+
+## Abstract
+
+Controlling illumination in images is essential for photography and visual content creation. While closed-source models have demonstrated impressive illumination control, open-source alternatives either require heavy control inputs like depth maps or do not release their data and code. We present a **fully open-source and reproducible pipeline** for learning illumination control in diffusion models.
+
+Our approach builds a **data engine** that transforms well-lit images into supervised training triplets: a poorly illuminated input, a natural-language lighting instruction, and a well-illuminated output. We fine-tune a diffusion model on this data and report strong gains over **SD&nbsp;1.5**, **SDXL**, and **FLUX.1-dev** img2img baselines in perceptual similarity, structural similarity, and identity preservation. We release **code**, **data**, and **model weights** for reproducibility.
+
+</HighlightedSection>
+
+## Overview
+
+We frame relighting as **instruction-based image editing** without paired real-world captures. Starting from high-quality portraits (FFHQ), we filter for consistent lighting, isolate the subject, estimate a lighting-neutral albedo, synthesize plausible poor lighting, and generate photographer-style lighting sentences with a vision–language model. The resulting triplets supervise **InstructPix2Pix** built on **Stable Diffusion&nbsp;1.5** (VAE and text encoder frozen; U-Net fine-tuned at $512 \times 512$).
+
+## Data engine
+
+<Figure>
+  <Picture
+    slot="figure"
+    src="figures/pipeline_new2.pdf"
+    alt="Overview diagram of the data engine: filtering, segmentation, albedo, degradation, and instruction generation"
+  />
+  <span slot="caption">
+    Figure 1: Overview of our data engine. Starting from a well-illuminated image, the pipeline filters for lighting quality, segments the subject, extracts albedo, applies synthetic degradation, and generates text instructions describing the target illumination.
+  </span>
+</Figure>
+
+### CLIP filtering
+
+We score each image with **CLIP ViT-B/32** against seven lighting prompts and keep images whose average similarity exceeds **0.21**, yielding roughly **12k** well-lit faces (10k train / 1k val / 1k test).
+
+<Figure>
+  <Picture
+    slot="figure"
+    src="figures/clip2.pdf"
+    alt="CLIP illumination filtering: two rows of face thumbnails with high vs low lighting scores"
+  />
+  <span slot="caption">
+    Figure 2: CLIP-based illumination filtering. Images scoring above our threshold of 0.21 (top row) exhibit clear, well-lit faces, while images below this threshold (bottom row) show poor illumination or occluded faces.
+  </span>
+</Figure>
+
+### Pipeline stages
+
+<Figure>
+  <Picture
+    slot="figure"
+    src={pipelinePurple}
+    alt="Five-stage data engine pipeline diagram: CLIP, SAM 3, Retinex, Lambertian degradation, Qwen3-VL"
+  />
+  <span slot="caption">
+    Figure 3: Data engine pipeline. Starting from a large image collection, we filter for well-illuminated images using CLIP, segment the subject with SAM&nbsp;3, extract a lighting-neutral albedo via Multi-Scale Retinex, apply synthetic illumination degradation using depth-aware Lambertian shading, and then generate natural language lighting editing instructions with Qwen3-VL to complete each training triplet.
+  </span>
+</Figure>
+
+### Lighting instructions
+
+<Figure>
+  <Picture
+    slot="figure"
+    src="figures/instruction_generation_new.pdf"
+    alt="Diagram of Qwen3-VL producing a lighting description from a portrait"
+  />
+  <span slot="caption">
+    Figure 4: Editing instruction generation. We use Qwen3-VL to generate natural language descriptions of lighting conditions, which serve as text instructions for our training triplets.
+  </span>
+</Figure>
+
+## Training
+
+We adopt **InstructPix2Pix** on SD&nbsp;1.5: **250** epochs, **AdamW**, learning rate **$1 \times 10^{-5}$**, per-GPU batch size **24**, **8×** NVIDIA A100 80GB GPUs (~5.5 hours).
+
+## Results
+
+Quantitative evaluation uses **LPIPS** (↓), **SSIM** (↑), **CLIP** text–image score (↑), and an **ArcFace identity** score (↑) on **1k** held-out FFHQ test triplets, with the same degraded inputs and instructions for all models.
+
+| Metric | SD&nbsp;1.5 | SDXL | FLUX.1-dev | Ours |
+| :--- | :---: | :---: | :---: | :---: |
+| LPIPS&nbsp;↓ | 0.6346&nbsp;±&nbsp;0.0901 | 0.6292&nbsp;±&nbsp;0.0896 | 0.6504&nbsp;±&nbsp;0.0787 | **0.3002&nbsp;±&nbsp;0.0904** |
+| SSIM&nbsp;↑ | 0.3802&nbsp;±&nbsp;0.0951 | 0.4333&nbsp;±&nbsp;0.1009 | 0.3726&nbsp;±&nbsp;0.0974 | **0.5667&nbsp;±&nbsp;0.1002** |
+| CLIP&nbsp;↑ | **0.2601&nbsp;±&nbsp;0.0280** | 0.2567&nbsp;±&nbsp;0.0291 | 0.2520&nbsp;±&nbsp;0.0303 | 0.2504&nbsp;±&nbsp;0.0314 |
+| Identity&nbsp;↑ | 0.0712&nbsp;±&nbsp;0.0788 | 0.1088&nbsp;±&nbsp;0.0980 | 0.0437&nbsp;±&nbsp;0.0796 | **0.7591&nbsp;±&nbsp;0.1823** |
+
+**Takeaway:** we improve perceptual fidelity, structure, and especially **identity preservation** while remaining close to baselines on CLIP—consistent with editing lighting rather than re-synthesizing identity to chase the text prior.
+
+### Qualitative comparisons
+
+<Wide>
+  <Figure figureWrapperClass="max-w-[min(100%,42rem)]">
+    <Picture
+      slot="figure"
+      src={qualMain}
+      alt="Qualitative comparison grid on the FFHQ test set across baselines and our model"
+    />
+    <span slot="caption">
+      Figure 5: Qualitative comparison on our FFHQ test set. Given degraded inputs and lighting instructions, our model produces realistic relighting while preserving subject identity. All three baselines largely disregard the editing instruction and fail to maintain facial identity.
+    </span>
+  </Figure>
+</Wide>
+
+<Wide>
+  <Figure figureWrapperClass="max-w-[min(100%,42rem)]">
+    <Picture
+      slot="figure"
+      src={qualCeleb}
+      alt="Out-of-distribution qualitative comparison on additional portrait images"
+    />
+    <span slot="caption">
+      Figure 6: Out-of-distribution generalization. Our model generalizes to unseen faces with diverse lighting instructions, while baselines exhibit inconsistent illumination and fail to preserve facial identity.
+    </span>
+  </Figure>
+</Wide>
+
+## Limitations & future work
+
+The pipeline is optimized for **portrait** data (FFHQ). Extending the engine to **general scenes**, stronger backbones, and **spatially localized** or **multi-light** instructions are promising directions—we publish artifacts to make that easier.
+
+## BibTeX
+
+```bibtex
+@misc{anand2026learning,
+  title         = {Learning Illumination Control in Diffusion Models},
+  author        = {Anand, Nishit and Suri, Manan and Metzler, Christopher and Manocha, Dinesh and Duraiswami, Ramani},
+  year          = {2026},
+  eprint        = {2604.24877},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2604.24877}
+}
+```
